@@ -3,200 +3,324 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>USD SALES Stats</title>
+    <title>Penalty Elite: Coin Collector</title>
     <style>
-        /* STILE GENERALE */
-        body { font-family: sans-serif; margin: 0; padding: 5px; background: #fff; }
+        :root { --gold: #ffd700; --grass: #2e7d32; --skin: #ffdbac; --coin-shadow: rgba(255, 215, 0, 0.6); }
+        body {
+            margin: 0; padding: 0; background: #000;
+            font-family: 'Arial Black', sans-serif;
+            display: flex; justify-content: center; align-items: center;
+            height: 100vh; color: white; overflow: hidden; touch-action: none;
+        }
+
+        #game-container {
+            position: relative; width: 100vw; height: 100vh; max-width: 500px;
+            background: linear-gradient(to bottom, var(--grass) 0%, #1b5e20 100%);
+            display: none; flex-direction: column; align-items: center;
+        }
+
+        .overlay {
+            position: absolute; width: 100%; height: 100%; background: rgba(0,0,0,0.9);
+            z-index: 100; display: flex; flex-direction: column; 
+            justify-content: center; align-items: center; text-align: center;
+        }
+
+        #game-over-screen { display: none; background: rgba(100, 0, 0, 0.95); }
+
+        button.main-btn {
+            padding: 20px 40px; font-size: 1.5rem; background: var(--gold);
+            border: none; border-radius: 50px; font-weight: bold; cursor: pointer;
+            box-shadow: 0 4px 15px rgba(255,215,0,0.3);
+        }
+
+        /* UI Stats */
+        #header {
+            width: 100%; display: flex; justify-content: space-around;
+            padding: 15px 0; background: rgba(0,0,0,0.6); font-size: 0.9rem; z-index: 20;
+        }
+
+        /* Area di Tiro */
+        #pitch { 
+            position: relative; width: 100%; height: 70%; 
+            display: flex; justify-content: center; align-items: flex-start;
+            padding-top: 50px;
+        }
+
+        #goal {
+            width: 85%; height: 180px; border: 6px solid white; border-bottom: none;
+            position: relative; background: rgba(255,255,255,0.1);
+            cursor: crosshair; overflow: visible;
+        }
+
+        /* Monete (Target) */
+        .coin {
+            width: 35px; height: 35px; background: var(--gold); border-radius: 50%;
+            position: absolute; border: 3px solid #b8860b;
+            box-shadow: 0 0 15px var(--coin-shadow);
+            display: none; z-index: 7;
+            animation: coin-float 2s infinite ease-in-out;
+        }
         
-        /* BARRA SUPERIORE: Tutto su una riga */
-        header { 
-            display: flex; 
-            align-items: center; 
-            gap: 10px; 
-            border-bottom: 2px solid #000; 
-            padding: 10px 5px; 
-            background: #f9f9f9;
-            position: sticky;
-            top: 0;
-            z-index: 10;
+        @keyframes coin-float {
+            0%, 100% { transform: translateY(0) rotateY(0deg); }
+            50% { transform: translateY(-10px) rotateY(180deg); }
         }
-        .logo { color: #28a745; font-weight: bold; font-size: 18px; cursor: pointer; white-space: nowrap; }
-        .menu-btn { font-size: 24px; cursor: pointer; padding: 0 5px; }
-        header input { 
-            padding: 5px; 
-            border: 1px solid #ccc; 
-            border-radius: 4px; 
-            font-size: 12px;
+
+        .coin.collected {
+            animation: coin-collect 0.5s ease-out forwards;
         }
-        #p-nome { flex-grow: 2; min-width: 80px; }
-        #p-data { flex-grow: 1; min-width: 100px; }
 
-        /* TABELLA: Scrollabile orizzontalmente per i 5 set */
-        .table-container { overflow-x: auto; margin-top: 10px; }
-        table { width: 100%; border-collapse: collapse; border: 2px solid #000; font-size: 11px; }
-        th, td { border: 1px solid #000; text-align: center; padding: 4px; min-width: 30px; }
-        th { background: #f0f0f0; position: sticky; top: 0; }
-        .row-n { background: #eee; font-weight: bold; }
+        @keyframes coin-collect {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(2) translateY(-30px); opacity: 0; }
+        }
 
-        /* PULSANTI STATISTICHE */
-        .btn-group { display: flex; gap: 2px; justify-content: center; }
-        .stat-unit { display: flex; flex-direction: column; align-items: center; }
-        .stat-unit span { font-weight: bold; font-size: 13px; color: #007bff; }
-        button.add { width: 22px; height: 22px; cursor: pointer; font-size: 10px; padding: 0; border: 1px solid #999; background: #fff; }
+        /* Portiere */
+        #keeper {
+            width: 60px; height: 85px; position: absolute;
+            bottom: 0; left: calc(50% - 30px);
+            transition: all 0.3s ease-out; z-index: 5;
+        }
+        .k-head { width: 20px; height: 20px; background: var(--skin); border-radius: 50%; margin: 0 auto; }
+        .k-body { width: 28px; height: 40px; background: #ff5252; margin: -2px auto; border-radius: 5px; position: relative; }
+        .k-arm-l, .k-arm-r { 
+            width: 9px; height: 35px; background: #ff5252; position: absolute; top: 2px;
+            transition: transform 0.2s; border-radius: 4px;
+        }
+        .k-arm-l { left: -9px; transform-origin: top right; }
+        .k-arm-r { right: -9px; transform-origin: top left; }
+        .diving .k-arm-l { transform: rotate(120deg); }
+        .diving .k-arm-r { transform: rotate(-120deg); }
 
-        /* SEZIONE CALCOLO SOTTO OGNI SET */
-        .calc-container { display: flex; flex-direction: column; gap: 5px; margin-top: 15px; padding: 10px; border: 1px solid #ddd; background: #fafafa; }
-        .btn-calc { padding: 10px; background: #28a745; color: white; border: none; font-weight: bold; border-radius: 5px; cursor: pointer; }
-        .res-display { font-size: 12px; font-weight: bold; color: #333; }
+        /* Palla */
+        #ball {
+            width: 40px; height: 40px; background: white; border-radius: 50%;
+            position: absolute; bottom: 60px; left: calc(50% - 20px);
+            transition: all 0.6s cubic-bezier(0.165, 0.84, 0.44, 1);
+            border: 2px solid #333; z-index: 10;
+        }
 
-        /* SIDEBAR CRONOLOGIA */
-        #sidebar { position: fixed; left: -100%; top: 0; width: 85%; height: 100%; background: #fff; box-shadow: 2px 0 10px rgba(0,0,0,0.5); transition: 0.3s; padding: 20px; z-index: 100; overflow-y: auto; }
-        #sidebar.active { left: 0; }
-        .cron-item { background: #f8f8f8; padding: 10px; border: 1px solid #000; margin-bottom: 10px; }
+        #msg { position: absolute; bottom: 150px; width: 100%; text-align: center; font-size: 1.8rem; text-shadow: 2px 2px 4px #000; font-weight: bold;}
+        .stat-val { font-size: 1.2rem; font-weight: bold; }
     </style>
 </head>
 <body>
 
-    <!-- SIDEBAR -->
-    <div id="sidebar">
-        <h2>CRONOLOGIA PARTITE</h2>
-        <div id="lista-cronologia"></div>
-        <button onclick="toggleCron()" style="margin-top: 20px; width: 100%; padding: 10px;">CHIUDI</button>
+    <div id="start-menu" class="overlay">
+        <h1 style="color:var(--gold); font-size: 2.5rem;">PENALTY<br>COIN HUNTER</h1>
+        <p>Tocca la porta per tirare.</p>
+        <p>Ogni 5 livelli: Colpisci i target d'oro!</p>
+        <button class="main-btn" onclick="startGame()">GIOCA</button>
     </div>
 
-    <!-- HEADER -->
-    <header>
-        <div class="logo" onclick="salvaEResetta()">USD SALES</div>
-        <div class="menu-btn" onclick="toggleCron()">☰</div>
-        <input type="text" id="p-nome" placeholder="Partita">
-        <input type="date" id="p-data">
-    </header>
-
-    <!-- TABELLA STATISTICHE -->
-    <div class="table-container">
-        <table>
-            <thead>
-                <tr id="header-sets">
-                    <th rowspan="2">#</th>
-                    <th rowspan="2">GIOCATORE</th>
-                    <!-- Generato da JS: Set 1, 2, 3, 4, 5 -->
-                </tr>
-                <tr id="header-sub">
-                    <!-- Generato da JS: Bat, Att, Mur per ogni set -->
-                </tr>
-            </thead>
-            <tbody id="player-rows">
-                <!-- Generato da JS -->
-            </tbody>
-        </table>
+    <div id="game-over-screen" class="overlay">
+        <h1 style="font-size: 3.5rem; color: #ff5252;">GAME OVER</h1>
+        <p id="final-stats">Torni al Livello 1</p><br>
+        <button class="main-btn" onclick="resetTotalGame()">RIPROVA</button>
     </div>
 
-    <!-- PULSANTI CALCOLA PER OGNI SET -->
-    <div id="set-calculators">
-        <!-- Generato da JS -->
+    <div id="game-container">
+        <div id="header">
+            <div>LVL: <span id="lvl" class="stat-val" style="color:var(--gold)">1</span></div>
+            <div>GOL: <span id="score" class="stat-val" style="color:#4ffcff">0/3</span></div>
+            <div>MONETE: <span id="coins-collected" class="stat-val" style="color:var(--gold)">0</span></div>
+            <div>ERRORI: <span id="fails" class="stat-val" style="color:#ff5252">0/3</span></div>
+        </div>
+
+        <div id="pitch">
+            <div id="goal" onclick="handleShot(event)">
+                <div id="coin-1" class="coin" style="top: 20px; left: 20px;"></div>
+                <div id="coin-2" class="coin" style="top: 20px; right: 20px;"></div>
+                <div id="coin-3" class="coin" style="bottom: 50px; left: calc(50% - 17px);"></div>
+
+                <div id="keeper">
+                    <div class="k-head"></div>
+                    <div class="k-body">
+                        <div class="k-arm-l"></div>
+                        <div class="k-arm-r"></div>
+                    </div>
+                </div>
+            </div>
+            <div id="ball"></div>
+        </div>
+
+        <div id="msg">TIRA!</div>
     </div>
 
     <script>
-        const giocatori = [
-            {n: 8, nome: "MIRKO"}, {n: 10, nome: "FEDERICO"}, 
-            {n: 14, nome: "ANDREA"}, {n: 6, nome: "NOAH"}, 
-            {n: 9, nome: "GIANFILIPPO"}, {n: 13, nome: "EMANUELE"},            
-            {n: 4, nome: "GABRIEL"}, {n: 11, nome: "DANIELE"}, 
-            {n: 15, nome: "ALESSANDRO"}, {n: 31, nome: "NICCOLO"}, 
-            {n: 20, nome: "TIZIANO"}, {n: 19, nome: "CLAUDIO"}, 
-            {n: 17, nome: "LORENZO"}
-        ];
+        let level = 1, goals = 0, fails = 0, isShooting = false;
+        let totalCoins = 0, coinsInLevel = 0;
+        let isCoinLevel = false;
 
-        // 1. GENERAZIONE HEADER TABELLA (5 SET)
-        const hSets = document.getElementById('header-sets');
-        const hSub = document.getElementById('header-sub');
-        const calcArea = document.getElementById('set-calculators');
-
-        for (let s = 1; s <= 5; s++) {
-            hSets.innerHTML += `<th colspan="3">SET ${s}</th>`;
-            hSub.innerHTML += `<th>Bat</th><th>Att</th><th>Mur</th>`;
-            
-            // Crea pulsante calcola sotto per ogni set
-            calcArea.innerHTML += `
-                <div class="calc-container">
-                    <button class="btn-calc" onclick="calcolaSet(${s})">CALCOLA SET ${s}</button>
-                    <div id="res-set-${s}" class="res-display">Risultato: -</div>
-                </div>`;
+        function startGame() {
+            document.getElementById('start-menu').style.display = 'none';
+            document.getElementById('game-over-screen').style.display = 'none';
+            document.getElementById('game-container').style.display = 'flex';
+            checkLevelType();
         }
 
-        // 2. GENERAZIONE RIGHE GIOCATORI
-        const tbody = document.getElementById('player-rows');
-        giocatori.forEach(g => {
-            let row = `<tr><td class="row-n">${g.n}</td><td style="text-align:left; font-weight:bold">${g.nome}</td>`;
-            for (let s = 1; s <= 5; s++) {
-                row += creaCelle(g.nome, s, 'bat') + creaCelle(g.nome, s, 'att') + creaCelle(g.nome, s, 'mur');
+        function checkLevelType() {
+            isCoinLevel = (level % 5 === 0);
+            const coins = document.querySelectorAll('.coin');
+            const msg = document.getElementById('msg');
+            
+            coinsInLevel = 0; // Reset monete prese in questo livello
+
+            if (isCoinLevel) {
+                isCoinLevel = true;
+                msg.innerText = "LIVELLO BONUS: COLPISCI LE MONETE!";
+                msg.style.color = (--gold);
+                coins.forEach(coin => {
+                    coin.style.display = 'block';
+                    coin.classList.remove('collected');
+                });
+            } else {
+                isCoinLevel = false;
+                msg.innerText = "SEGNA 3 GOL!";
+                msg.style.color = "white";
+                coins.forEach(coin => coin.style.display = 'none');
             }
-            row += `</tr>`;
-            tbody.innerHTML += row;
-        });
-
-        function creaCelle(nome, set, tipo) {
-            return `<td>
-                <div class="btn-group">
-                    <div class="stat-unit"><span id="p-${nome}-${set}-${tipo}">0</span><button class="add" onclick="inc('${nome}',${set},'${tipo}','p')">+</button></div>
-                    <div class="stat-unit"><span id="c-${nome}-${set}-${tipo}">0</span><button class="add" onclick="inc('${nome}',${set},'${tipo}','c')">*</button></div>
-                    <div class="stat-unit"><span id="x-${nome}-${set}-${tipo}">0</span><button class="add" onclick="inc('${nome}',${set},'${tipo}','x')">x</button></div>
-                </div>
-            </td>`;
         }
 
-        // 3. LOGICA PULSANTI
-        function inc(nome, set, tipo, tasto) {
-            let id = `${tasto}-${nome}-${set}-${tipo}`;
-            let el = document.getElementById(id);
-            let val = parseInt(el.innerText);
-            if(val < 100) el.innerText = val + 1;
+        function handleShot(event) {
+            if(isShooting) return;
+            isShooting = true;
+
+            const goal = document.getElementById('goal');
+            const rect = goal.getBoundingClientRect();
+            const touchX = event.clientX - rect.left;
+            const touchY = event.clientY - rect.top;
+
+            // Determina zona IA portiere
+            const goalWidth = rect.width;
+            let targetZone = 'centro';
+            if (touchX < goalWidth / 3) targetZone = 'sinistra';
+            else if (touchX > (goalWidth / 3) * 2) targetZone = 'destra';
+
+            executeShot(touchX, touchY, targetZone, rect);
         }
 
-        function calcolaSet(num) {
-            let pt = 0; let err = 0;
-            // Somma tutti i (+) e le (x) solo del set specifico
-            document.querySelectorAll(`span[id^="p-"][id*="-${num}-"]`).forEach(s => pt += parseInt(s.innerText));
-            document.querySelectorAll(`span[id^="x-"][id*="-${num}-"]`).forEach(s => err += parseInt(s.innerText));
+        function executeShot(tx, ty, tZone, rect) {
+            const keeper = document.getElementById('keeper');
+            const ball = document.getElementById('ball');
+            const msg = document.getElementById('msg');
             
-            document.getElementById(`res-set-${num}`).innerHTML = 
-                `SET ${num} -> Battute/Attacchi/Muro += ${pt} | Errori x = ${err}`;
+            // IA Portiere
+            const choices = ['sinistra', 'centro', 'destra'];
+            const kChoice = choices[Math.floor(Math.random() * 3)];
+
+            keeper.classList.add('diving');
+            let kSpeed = Math.max(0.08, 0.35 - (level * 0.008));
+            keeper.style.transition = `all ${kSpeed}s ease-out`;
+            
+            const kPos = { 'sinistra': '5%', 'centro': 'calc(50% - 30px)', 'destra': '85%' };
+            keeper.style.left = kPos[kChoice];
+
+            // Animazione palla
+            const ballX = tx - (rect.width / 2);
+            const ballY = -(window.innerHeight * 0.5) + ty;
+            ball.style.transform = `translate(${ballX}px, ${ballY}px) scale(0.5)`;
+
+            setTimeout(() => {
+                let hitTarget = false;
+                let outcomeMsg = "";
+                let outcomeColor = "white";
+
+                // Controllo collisione Monete (solo nei livelli bonus)
+                if (isCoinLevel) {
+                    const coins = document.querySelectorAll('.coin:not(.collected)');
+                    coins.forEach(coin => {
+                        const coinRect = coin.getBoundingClientRect();
+                        const ballRect = ball.getBoundingClientRect();
+
+                        // Controllo sovrapposizione base
+                        if (!(ballRect.right < coinRect.left || 
+                              ballRect.left > coinRect.right || 
+                              ballRect.bottom < coinRect.top || 
+                              ballRect.top > coinRect.bottom)) {
+                            coin.classList.add('collected');
+                            totalCoins++;
+                            coinsInLevel++;
+                            hitTarget = true;
+                            document.getElementById('coins-collected').innerText = totalCoins;
+                        }
+                    });
+                }
+
+                // Logica Risultato
+                if (tZone === kChoice) {
+                    outcomeMsg = "PARATA! 🧤";
+                    outcomeColor = "orange";
+                    fails++;
+                } else {
+                    goals++;
+                    outcomeMsg = isCoinLevel && hitTarget ? "MONETA PRESA! 💰" : "GOOOL!!! ⚽";
+                    outcomeColor = isCoinLevel && hitTarget ? (--gold) : "#4ffcff";
+                }
+
+                msg.innerText = outcomeMsg;
+                msg.style.color = outcomeColor;
+
+                updateUI();
+                checkLogic();
+            }, 600);
         }
 
-        // 4. SALVATAGGIO E RESET (LOGO)
-        function salvaEResetta() {
-            if(!confirm("Vuoi salvare questa partita nella cronologia e resettare tutto?")) return;
-
-            let partita = {
-                titolo: document.getElementById('p-nome').value || "Partita Generica",
-                data: document.getElementById('p-data').value || "N/A",
-                timestamp: new Date().toLocaleString()
-            };
-
-            let crono = JSON.parse(localStorage.getItem('volleySales') || "[]");
-            crono.push(partita);
-            localStorage.setItem('volleySales', JSON.stringify(crono));
-            location.reload();
+        function updateUI() {
+            document.getElementById('score').innerText = isCoinLevel ? `${coinsInLevel}/3` : `${goals}/3`;
+            document.getElementById('fails').innerText = `${fails}/3`;
+            document.getElementById('lvl').innerText = level;
         }
 
-        // 5. CRONOLOGIA (MENU ☰)
-        function toggleCron() {
-            let sb = document.getElementById('sidebar');
-            sb.classList.toggle('active');
-            if(sb.classList.contains('active')) mostraCron();
+        function checkLogic() {
+            const targetScore = 3;
+            let currentScore = isCoinLevel ? coinsInLevel : goals;
+
+            if(fails >= targetScore) {
+                // Game Over
+                setTimeout(() => {
+                    document.getElementById('game-container').style.display = 'none';
+                    document.getElementById('game-over-screen').style.display = 'flex';
+                    document.getElementById('final-stats').innerText = `Livello raggiunto: ${level}\nMonete totali: ${totalCoins}`;
+                }, 1000);
+            } else if(currentScore >= targetScore) {
+                // Vittoria Livello
+                level++;
+                goals = 0;
+                fails = 0;
+                setTimeout(() => {
+                    alert(isCoinLevel ? "BONUS COMPLETATO!" : "LIVELLO SUPERATO!");
+                    reset();
+                    checkLevelType(); // Prepara il nuovo livello
+                    updateUI();
+                }, 500);
+            } else {
+                setTimeout(reset, 1200);
+            }
         }
 
-        function mostraCron() {
-            let lista = document.getElementById('lista-cronologia');
-            let dati = JSON.parse(localStorage.getItem('volleySales') || "[]");
-            if(dati.length === 0) { lista.innerHTML = "<p>Nessuna partita salvata.</p>"; return; }
-            lista.innerHTML = dati.reverse().map(d => `
-                <div class="cron-item">
-                    <strong>${d.titolo}</strong><br>
-                    Data: ${d.data}<br>
-                    <small>Salvato il: ${d.timestamp}</small>
-                </div>
-            `).join('');
+        function reset() {
+            const ball = document.getElementById('ball');
+            const keeper = document.getElementById('keeper');
+            const msg = document.getElementById('msg');
+            
+            ball.style.transform = "translate(0,0) scale(1)";
+            keeper.style.left = "calc(50% - 30px)";
+            keeper.classList.remove('diving');
+            
+            if(!isShooting) { // Evita sovrascrittura msg durante checkLogic
+                 msg.innerText = isCoinLevel ? "COLPISCI LE MONETE!" : "TIRA!";
+                 msg.style.color = isCoinLevel ? (--gold) : "white";
+            }
+            
+            isShooting = false;
+        }
+
+        function resetTotalGame() {
+            level = 1; goals = 0; fails = 0; totalCoins = 0;
+            document.getElementById('coins-collected').innerText = "0";
+            startGame();
+            updateUI();
         }
     </script>
 </body>
